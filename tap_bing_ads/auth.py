@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from singer_sdk.authenticators import OAuthAuthenticator, SingletonMeta
 from typing_extensions import override
 
@@ -11,29 +13,40 @@ from typing_extensions import override
 class BingAdsAuthenticator(OAuthAuthenticator, metaclass=SingletonMeta):
     """Authenticator class for BingAds."""
 
+    def __init__(self, *, refresh_token: str, **kwargs) -> None:
+        """Create a new authenticator.
+
+        Args:
+            refresh_token: OAuth 2.0 refresh token.
+            kwargs: Keyword arguments for `OAuthAuthenticator`.
+        """
+        super().__init__(**kwargs)
+        self.refresh_token = refresh_token
+
     @override
     @property
     def oauth_request_body(self):
         return {
             "grant_type": "refresh_token",
-            "client_id": self.config["client_id"],
-            "client_secret": self.config["client_secret"],
-            "refresh_token": self.config["refresh_token"],
+            "client_id": self.client_id,
+            "client_secret": self.client_secret,
+            "refresh_token": self.refresh_token,
             "scope": self.oauth_scopes,
         }
 
-    @classmethod
-    def create_for_stream(cls, stream) -> BingAdsAuthenticator:
-        """Instantiate an authenticator for a specific Singer stream.
 
-        Args:
-            stream: The Singer stream instance.
+class ProxyBingAdsAuthenticator(BingAdsAuthenticator):
+    """Authenticator class for BingAds that refreshes through an OAuth proxy."""
 
-        Returns:
-            A new authenticator.
-        """
-        return cls(
-            stream=stream,
-            auth_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/token",
-            oauth_scopes="https://ads.microsoft.com/msads.manage",
-        )
+    @override
+    @property
+    def oauth_request_body(self):
+        return {
+            "grant_type": "refresh_token",
+            "refresh_token": self.refresh_token,
+        }
+
+    @override
+    @property
+    def oauth_request_payload(self):
+        return json.dumps(self.oauth_request_body)
