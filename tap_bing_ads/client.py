@@ -11,7 +11,7 @@ from singer_sdk.pagination import BaseAPIPaginator  # noqa: TC002
 from singer_sdk.streams import RESTStream
 from typing_extensions import override
 
-from tap_bing_ads.auth import BingAdsAuthenticator
+from tap_bing_ads.auth import BingAdsAuthenticator, ProxyBingAdsAuthenticator
 
 if t.TYPE_CHECKING:
     import requests
@@ -33,14 +33,28 @@ class BingAdsStream(RESTStream):
         # TODO: hardcode a value here, or retrieve it from self.config
         return "https://api.mysample.com"
 
+    @override
     @cached_property
     def authenticator(self) -> Auth:
-        """Return a new authenticator object.
+        oauth_credentials = self.config["oauth_credentials"]
 
-        Returns:
-            An authenticator instance.
-        """
-        return BingAdsAuthenticator.create_for_stream(self)
+        if refresh_proxy_url := oauth_credentials.get("refresh_proxy_url"):
+            return ProxyBingAdsAuthenticator(
+                auth_endpoint=refresh_proxy_url,
+                oauth_headers={
+                    "Content-Type": "application/json",
+                    "Authorization": oauth_credentials.get("refresh_proxy_url_auth"),
+                },
+                refresh_token=oauth_credentials["refresh_token"],
+            )
+
+        return BingAdsAuthenticator(
+            auth_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/token",
+            oauth_scopes="https://ads.microsoft.com/msads.manage",
+            client_id=oauth_credentials["client_id"],
+            client_secret=oauth_credentials["client_secret"],
+            refresh_token=oauth_credentials["refresh_token"],
+        )
 
     @override
     @property

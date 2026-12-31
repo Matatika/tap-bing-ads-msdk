@@ -19,18 +19,27 @@ plugins:
     - stream-maps
 
     settings:
-    - name: client_id
+    - name: oauth_credentials.client_id
       label: Client ID
       description: App OAuth 2.0 client ID
 
-    - name: client_secret
-      label: Client secret
+    - name: oauth_credentials.client_secret
+      label: Client Secret
       description: App OAuth 2.0 client secret
       sensitive: true
 
-    - name: refresh_token
+    - name: oauth_credentials.refresh_token
       label: Refresh Token
       description: App OAuth 2.0 refresh token
+      sensitive: true
+
+    - name: oauth_credentials.refresh_proxy_url
+      label: Refresh Proxy URL
+      description: Proxy URL to refresh the access token without a client ID and secret
+
+    - name: oauth_credentials.refresh_proxy_url_auth
+      label: Refresh Proxy URL Auth
+      description: Authorization header value for the proxy URL
       sensitive: true
 
     - name: developer_token
@@ -54,7 +63,8 @@ plugins:
       description: Initial date to start extracting data from
 
     settings_group_validation:
-    - [client_id, client_secret, refresh_token, developer_token, customer_id]
+    - [oauth_credentials.client_id, oauth_credentials.client_secret, oauth_credentials.refresh_token, developer_token, customer_id]
+    - [oauth_credentials.refresh_proxy_url, oauth_credentials.refresh_token, developer_token, customer_id]
 
     # TODO: Declare default configuration values here:
     config:

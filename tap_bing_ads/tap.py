@@ -29,6 +29,15 @@ STREAM_TYPES = [
     streams.PublisherUsageDailyPerformanceStream,
 ]
 
+REFRESH_TOKEN_PROPERTY = th.Property(
+    "refresh_token",
+    th.StringType,
+    required=True,
+    secret=True,
+    title="Refresh Token",
+    description="App OAuth 2.0 refresh token",
+)
+
 
 class TapBingAds(Tap):
     """BingAds tap class."""
@@ -37,27 +46,50 @@ class TapBingAds(Tap):
 
     config_jsonschema = th.PropertiesList(
         th.Property(
-            "client_id",
-            th.StringType,
+            "oauth_credentials",
+            th.OneOf(
+                th.ObjectType(
+                    th.Property(
+                        "client_id",
+                        th.StringType,
+                        required=True,
+                        title="Client ID",
+                        description="App OAuth 2.0 client ID",
+                    ),
+                    th.Property(
+                        "client_secret",
+                        th.StringType,
+                        required=True,
+                        secret=True,
+                        title="Client Secret",
+                        description="App OAuth 2.0 client secret",
+                    ),
+                    REFRESH_TOKEN_PROPERTY,
+                ),
+                th.ObjectType(
+                    th.Property(
+                        "refresh_proxy_url",
+                        th.StringType,
+                        required=True,
+                        title="Refresh Proxy URL",
+                        description=(
+                            "Proxy URL to refresh the access token without a client "
+                            "ID and secret"
+                        ),
+                    ),
+                    th.Property(
+                        "refresh_proxy_url_auth",
+                        th.StringType,
+                        secret=True,
+                        title="Refresh Proxy URL Auth",
+                        description="Authorization header value for the proxy URL",
+                    ),
+                    REFRESH_TOKEN_PROPERTY,
+                ),
+            ),
             required=True,
-            title="Client ID",
-            description="App OAuth 2.0 client secret",
-        ),
-        th.Property(
-            "client_secret",
-            th.StringType,
-            required=True,
-            title="Client secret",
-            description="App OAuth 2.0 client secret",
-            secret=True,
-        ),
-        th.Property(
-            "refresh_token",
-            th.StringType,
-            required=True,
-            title="Refresh secret",
-            description="App OAuth 2.0 refresh token",
-            secret=True,
+            title="OAuth Credentials",
+            description="App OAuth 2.0 credentials, or a refresh proxy",
         ),
         th.Property(
             "developer_token",
